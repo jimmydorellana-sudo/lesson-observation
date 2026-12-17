@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lesson Observation Recorder (LAUSD EDST)</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Observation Recorder">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --muted:#647083; --line:#d9dee6; --accent:#2f6fdd; --rec:#d93838; --ok:#2e8b57; --sug:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, system-ui, Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:16px; padding-bottom:40px; }
+  header { background:#1d2330; color:#fff; padding:14px 16px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0 0 8px; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .timer { font-variant-numeric: tabular-nums; font-size:22px; font-weight:600; min-width:110px; }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 14px; cursor:pointer; background:#e8ecf3; color:var(--ink); }
+  button.primary { background:var(--accent); color:#fff; }
+  button.rec { background:var(--rec); color:#fff; }
+  button.small { padding:5px 9px; font-size:13px; }
+  button.danger { background:#fbe4e4; color:#9a1d1d; }
+  main { padding:12px; max-width:900px; margin:0 auto; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  section > h2 { font-size:16px; margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  @media (max-width:600px){ .grid { grid-template-columns:1fr; } }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:3px; }
+  input, select, textarea { font:inherit; width:100%; padding:9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; padding:0; }
+  textarea { min-height:70px; resize:vertical; }
+  .row { display:flex; gap:8px; margin-top:8px; align-items:center; }
+  .row input { flex:1; }
+  .status { font-size:13px; color:var(--muted); margin-top:6px; min-height:18px; }
+  .section-block { border:1px solid var(--line); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+  .section-head { background:#f0f4fa; padding:8px 10px; font-size:14px; display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+  .section-head .sugtext { color:var(--sug); font-weight:600; }
+  .seg { border-top:1px solid var(--line); padding:8px 10px; display:grid; grid-template-columns: 62px 1fr 170px; gap:8px; align-items:start; }
+  .t { font-variant-numeric: tabular-nums; color:var(--muted); font-size:13px; padding-top:9px; }
+  .txt { font-size:15px; line-height:1.4; }
+  .interim { color:var(--muted); font-style:italic; min-height:20px; margin-top:6px; }
+  .transcript { max-height:380px; overflow:auto; }
+  .comp { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .comp.req { border:2px solid var(--ok); background:#f3fbf6; }
+  .comp.req .head { color:var(--ok); font-weight:600; }
+  .comp h3 { font-size:15px; margin:0 0 8px; }
+  .comp .head { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .ev { background:#f7f9fc; border-left:3px solid var(--accent); padding:6px 8px; margin:6px 0; font-size:14px; display:flex; justify-content:space-between; gap:8px; }
+  .ev span.tm { color:var(--muted); font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .ev .body { flex:1; }
+  .picker-group { font-weight:600; font-size:14px; margin:12px 0 4px; }
+  .pick { display:flex; gap:8px; align-items:center; font-size:14px; margin:4px 0; color:var(--ink); }
+  .pick.req { color:var(--ok); font-weight:600; background:#f3fbf6; border-radius:6px; padding:4px 6px; }
+  .pick.req input { accent-color:var(--ok); }
+  .disclaimer { background:#fff8e1; border:1px solid #f1d98a; border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:14px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  #reportOut { width:100%; min-height:260px; font-family: ui-monospace, Menlo, monospace; font-size:13px; margin-top:10px; }
+  .hidden { display:none !important; }
+  /* Click-to-collapse sections (so the iPad does not need long scrolling) */
+  .collapsible > h2 { cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .collapsible > h2::after { content:"▾"; color:var(--muted); }
+  .collapsible.collapsed > h2::after { content:"▸"; }
+  .collapsible.collapsed > :not(h2) { display:none; }
+  .section-head { cursor:pointer; }
+  .section-head::before { content:"▾"; color:var(--muted); margin-right:6px; }
+  .section-block.collapsed .section-head::before { content:"▸"; }
+  .section-block.collapsed .seg { display:none; }
+  .comp h3 { cursor:pointer; }
+  .comp h3::after { content:" ▾"; color:var(--muted); }
+  .comp.collapsed h3::after { content:" ▸"; }
+  .comp.collapsed > :not(h3) { display:none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lesson Observation Recorder</h1>
+  <div class="bar">
+    <div class="timer" id="timer">00:00</div>
+    <button id="recBtn" class="rec">Start lesson</button>
+    <button id="pauseBtn" class="hidden">Pause</button>
+    <span id="recState" style="font-size:13px;opacity:.85"></span>
+  </div>
+</header>
+
+<main>
+  <div class="disclaimer">
+    <strong>Before recording:</strong> confirm the district allows recording in classrooms and that teachers and students have been notified. Transcripts and suggested standards are drafts from keyword matching. Review every section before you rate or write evidence.
+  </div>
+
+  <section>
+    <h2>Visit details</h2>
+    <div class="grid">
+      <div><label for="teacher">Teacher</label><input id="teacher" placeholder="Teacher name"></div>
+      <div><label for="observer">Observer</label><input id="observer" placeholder="Your name"></div>
+      <div><label for="subject">Class / subject</label><input id="subject" placeholder="e.g., 5th grade math"></div>
+      <div><label for="visitDate">Date</label><input id="visitDate" type="date"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Live transcript and sections</h2>
+    <div class="actions">
+      <button id="listenBtn" class="primary">Start live transcript</button>
+      <button id="clearTxBtn" class="danger small">Clear transcript</button>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="autoAssign">
+      <label for="autoAssign" style="margin:0;color:var(--ink)">Automatically place each new line under its suggested element</label>
+    </div>
+    <div class="status" id="listenStatus">Live transcript works in Safari on iPad (and Chrome). It may pause during long silences and restarts itself while listening.</div>
+    <div class="interim" id="interim"></div>
+    <div class="transcript" id="transcript"></div>
+    <div class="row">
+      <input id="typedLine" placeholder="Type a line if speech is not captured (e.g., teacher asks a question)">
+      <button id="typedAdd" class="small">Add</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Quick note at this moment</h2>
+    <div class="grid">
+      <div><label for="markText">Note</label><input id="markText" placeholder="What did you see or hear?"></div>
+      <div><label for="markComp">Element</label><select id="markComp"></select></div>
+    </div>
+    <div class="row"><button id="markAdd" class="primary small">Add note at current time</button></div>
+  </section>
+
+  <section>
+    <h2>Elements to observe</h2>
+    <div class="status">The five required elements (green) are always included. Teacher-selected elements are added below. Standard 1 focus elements (yellow) start checked.</div>
+    <div id="picker"></div>
+  </section>
+
+  <section>
+    <h2>Observed elements</h2>
+    <div class="row"><input type="checkbox" id="autoNotes"><label for="autoNotes" style="margin:0;color:var(--ink)">Automatically add placed evidence to each element's notes</label></div>
+    <div id="components"></div>
+  </section>
+
+  <section>
+    <h2>Report</h2>
+    <div class="actions">
+      <button id="reportBtn" class="primary">Build report</button>
+      <button id="copyBtn">Copy report</button>
+      <button id="downloadBtn">Download .txt</button>
+      <button id="audioBtn" class="hidden">Download audio</button>
+    </div>
+    <div class="status" id="reportStatus"></div>
+    <textarea id="reportOut" class="hidden" readonly></textarea>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- LAUSD Teaching & Learning Framework (rev. May 2018) ----------
+  // tier: "Required: unified EDST focus" (green), "EDST focus" (yellow), or "" (other element)
+  const COMPONENTS = [
+    { id: "1a.1", domain: "Standard 1: Planning and Preparation", name: "Knowledge of Content and the Structure of the Discipline", tier: "" },
+    { id: "1a.2", domain: "Standard 1: Planning and Preparation", name: "Knowledge of Content-Related Pedagogy", tier: "EDST focus" },
+    { id: "1b.1", domain: "Standard 1: Planning and Preparation", name: "Awareness of Students' Skills, Knowledge, and Language Proficiency", tier: "EDST focus" },
+    { id: "1b.2", domain: "Standard 1: Planning and Preparation", name: "Knowledge of How Children, Adolescents, and Adults Learn", tier: "" },
+    { id: "1b.3", domain: "Standard 1: Planning and Preparation", name: "Knowledge of Students' Special Needs", tier: "" },
+    { id: "1b.4", domain: "Standard 1: Planning and Preparation", name: "Knowledge of Students' Interests and Cultural Heritage", tier: "" },
+    { id: "1c.1", domain: "Standard 1: Planning and Preparation", name: "Value, Sequence, Alignment, and Clarity", tier: "" },
+    { id: "1c.2", domain: "Standard 1: Planning and Preparation", name: "Suitability for Diverse Learners", tier: "" },
+    { id: "1d.1", domain: "Standard 1: Planning and Preparation", name: "Standards-Based Learning Activities", tier: "EDST focus" },
+    { id: "1d.2", domain: "Standard 1: Planning and Preparation", name: "Instructional Materials, Technology, and Resources", tier: "" },
+    { id: "1d.3", domain: "Standard 1: Planning and Preparation", name: "Purposeful Instructional Groups", tier: "" },
+    { id: "1d.4", domain: "Standard 1: Planning and Preparation", name: "Lesson and Unit Structure", tier: "" },
+    { id: "1e.1", domain: "Standard 1: Planning and Preparation", name: "Aligns with Instructional Outcomes", tier: "" },
+    { id: "1e.2", domain: "Standard 1: Planning and Preparation", name: "Planning Assessment Criteria", tier: "EDST focus" },
+    { id: "1e.3", domain: "Standard 1: Planning and Preparation", name: "Design of Formative Assessments", tier: "" },
+    { id: "1e.4", domain: "Standard 1: Planning and Preparation", name: "Analysis and Use of Assessment Data for Planning", tier: "" },
+    { id: "2a.1", domain: "Standard 2: Classroom Environment", name: "Teacher Interaction with Students", tier: "" },
+    { id: "2a.2", domain: "Standard 2: Classroom Environment", name: "Student Interactions with One Another", tier: "" },
+    { id: "2a.3", domain: "Standard 2: Classroom Environment", name: "Academic Climate", tier: "EDST focus" },
+    { id: "2b.1", domain: "Standard 2: Classroom Environment", name: "Importance of the Content", tier: "" },
+    { id: "2b.2", domain: "Standard 2: Classroom Environment", name: "Expectations for Learning and Achievement", tier: "" },
+    { id: "2b.3", domain: "Standard 2: Classroom Environment", name: "Student Ownership of their Work", tier: "" },
+    { id: "2b.4", domain: "Standard 2: Classroom Environment", name: "Physical Environment", tier: "" },
+    { id: "2c.1", domain: "Standard 2: Classroom Environment", name: "Management of Routines, Procedures, and Transitions", tier: "EDST focus" },
+    { id: "2c.2", domain: "Standard 2: Classroom Environment", name: "Management of Materials and Supplies", tier: "" },
+    { id: "2c.3", domain: "Standard 2: Classroom Environment", name: "Performance of Non-Instructional Duties", tier: "" },
+    { id: "2c.4", domain: "Standard 2: Classroom Environment", name: "Management of Parent Leaders, other Volunteers and Paraprofessionals", tier: "" },
+    { id: "2d.1", domain: "Standard 2: Classroom Environment", name: "Expectations for Behavior", tier: "" },
+    { id: "2d.2", domain: "Standard 2: Classroom Environment", name: "Monitoring and Responding to Student Behavior", tier: "EDST focus" },
+    { id: "3a.1", domain: "Standard 3: Delivery of Instruction", name: "Communicating the Purpose of the Lesson", tier: "EDST focus" },
+    { id: "3a.2", domain: "Standard 3: Delivery of Instruction", name: "Directions and Procedures", tier: "" },
+    { id: "3a.3", domain: "Standard 3: Delivery of Instruction", name: "Delivery of Content", tier: "" },
+    { id: "3a.4", domain: "Standard 3: Delivery of Instruction", name: "Use of Academic Language", tier: "EDST focus" },
+    { id: "3b.1", domain: "Standard 3: Delivery of Instruction", name: "Quality and Purpose of Questions", tier: "Required: unified EDST focus" },
+    { id: "3b.2", domain: "Standard 3: Delivery of Instruction", name: "Discussion Techniques and Student Participation", tier: "Required: unified EDST focus" },
+    { id: "3c.1", domain: "Standard 3: Delivery of Instruction", name: "Standards-Based Projects, Activities, and Assignments", tier: "Required: unified EDST focus" },
+    { id: "3c.2", domain: "Standard 3: Delivery of Instruction", name: "Purposeful and Productive Instructional Groups", tier: "Required: unified EDST focus" },
+    { id: "3c.3", domain: "Standard 3: Delivery of Instruction", name: "Selection and Use of Available Instructional Materials, Technology, and Resources", tier: "" },
+    { id: "3c.4", domain: "Standard 3: Delivery of Instruction", name: "Structure and Pacing", tier: "" },
+    { id: "3d.1", domain: "Standard 3: Delivery of Instruction", name: "Assessment Criteria", tier: "" },
+    { id: "3d.2", domain: "Standard 3: Delivery of Instruction", name: "Monitoring of Student Learning", tier: "" },
+    { id: "3d.3", domain: "Standard 3: Delivery of Instruction", name: "Feedback to Students", tier: "Required: unified EDST focus" },
+    { id: "3d.4", domain: "Standard 3: Delivery of Instruction", name: "Student Self-Assessment and Monitoring of Progress", tier: "" },
+    { id: "3e.1", domain: "Standard 3: Delivery of Instruction", name: "Responds and Adjusts to Meet Student Needs", tier: "" },
+    { id: "3e.2", domain: "Standard 3: Delivery of Instruction", name: "Persistence", tier: "" }
+  ];
+
+  // Keyword cues for suggesting an element from what is said. Crude by design: the teacher confirms every placement.
+  const KEYWORDS = {
+    "1a.1": ["concept", "definition", "structure of", "the discipline", "subject matter"],
+    "1a.2": ["strategy", "method", "teaching approach", "model"],
+    "1b.1": ["english learner", "ell", "language proficiency", "what you already know", "prior knowledge", "background"],
+    "1b.2": ["developmentally", "how students learn", "at this age"],
+    "1b.3": ["iep", "504", "accommodation", "special needs", "support plan"],
+    "1b.4": ["culture", "community", "family", "your interests", "background"],
+    "1c.1": ["learning target", "objective", "goal", "outcome", "sequence", "build on"],
+    "1c.2": ["all learners", "differentiate", "diverse", "for everyone"],
+    "1d.1": ["activity", "station", "standards-based", "task card"],
+    "1d.2": ["worksheet", "resource", "device", "tablet", "material"],
+    "1d.3": ["group", "partner", "table", "pairs"],
+    "1d.4": ["unit", "agenda", "lesson plan", "today's structure"],
+    "1e.1": ["aligned", "aligns", "matches the goal"],
+    "1e.2": ["rubric", "criteria", "success criteria", "checklist"],
+    "1e.3": ["formative", "exit ticket", "quick check", "check for understanding"],
+    "1e.4": ["data", "results", "assessment results"],
+    "2a.1": ["good morning", "welcome", "thank you", "how are you", "nice job", "respect", "glad you"],
+    "2a.2": ["with your partner", "classmate", "each other", "team", "help each other"],
+    "2a.3": ["safe", "mistake", "it's okay", "encourage", "we can do", "try again", "effort"],
+    "2b.1": ["why this matters", "important", "matters because", "real world"],
+    "2b.2": ["high expectations", "i expect", "challenge", "rigor", "you can"],
+    "2b.3": ["your work", "choose", "own your", "responsibility", "your choice"],
+    "2b.4": ["seats", "room", "arrangement", "space", "lighting"],
+    "2c.1": ["line up", "transition", "routine", "procedure", "clean up", "move to", "switch", "get ready", "hands on"],
+    "2c.2": ["supplies", "materials", "pencils", "folders", "pass out", "pass these"],
+    "2c.3": ["attendance", "roll", "lunch count", "announcement", "hall pass"],
+    "2c.4": ["volunteer", "aide", "paraprofessional", "parent", "helper"],
+    "2d.1": ["expectation", "rule", "behavior", "we agreed"],
+    "2d.2": ["stop", "redirect", "off task", "eyes up here", "look at me", "pause", "reminder", "come back"],
+    "3a.1": ["today we will", "we are learning", "purpose", "our goal", "learning target"],
+    "3a.2": ["directions", "first,", "then,", "next,", "step one", "steps", "here's what"],
+    "3a.3": ["let me explain", "this means", "for example", "the concept", "explain"],
+    "3a.4": ["vocabulary", "term", "academic word", "define", "means"],
+    "3b.1": ["what do you think", "why", "how do you know", "what happens", "question", "can someone"],
+    "3b.2": ["discuss", "turn and talk", "agree", "disagree", "debate", "share your", "who can add"],
+    "3c.1": ["project", "activity", "assignment", "build", "create", "design"],
+    "3c.2": ["groups", "pairs", "partners", "small group"],
+    "3c.3": ["tablet", "device", "technology", "resource", "online"],
+    "3c.4": ["pacing", "minutes", "time left", "speed up", "slow down"],
+    "3d.1": ["criteria", "rubric", "success criteria"],
+    "3d.2": ["check", "circulate", "let me see", "monitoring", "who has"],
+    "3d.3": ["feedback", "good job", "next time", "correct", "revise", "almost", "try this"],
+    "3d.4": ["self-assess", "reflect on", "track your progress", "my progress", "how did you do"],
+    "3e.1": ["adjust", "reteach", "re-teach", "let me show", "another way", "different way"],
+    "3e.2": ["keep trying", "don't give up", "persist", "again", "stick with it"]
+  };
+
+  function isRequired(c) { return c.tier.startsWith("Required"); }
+  function isVisible(c) { return isRequired(c) || !!state.selected[c.id]; }
+  function visibleComps() { return COMPONENTS.filter(isVisible); }
+  function compName(id) { const c = COMPONENTS.find(x => x.id === id); return c ? c.id + " " + c.name : ""; }
+
+  function suggestFor(text) {
+    const lower = " " + (text || "").toLowerCase() + " ";
+    let best = "", bestScore = 0;
+    visibleComps().forEach(c => {
+      const words = KEYWORDS[c.id] || [];
+      let score = 0;
+      words.forEach(w => { if (lower.indexOf(w) !== -1) score++; });
+      if (score > bestScore) { best = c.id; bestScore = score; }
+    });
+    return best;
+  }
+
+  // ---------- State ----------
+  const STORE_KEY = "lessonObsDraft_v1";
+  let state = {
+    meta: { teacher: "", observer: "", subject: "", visitDate: "" },
+    segments: [],      // {id, t, text, tag, sug}
+    marks: [],         // {id, t, text, comp}
+    ratings: {},       // compId -> {rating, notes}
+    selected: {},      // compId -> true/false
+    autoAssign: false,
+    autoNotes: false,
+    nextId: 1
+  };
+  const override = {};   // remembers which sections and cards the teacher opened or closed
+  const clock = { acc: 0, startedAt: null };
+  let recording = false, paused = false, recorder = null, stream = null, audioChunks = [], audioUrl = null;
+  let recognizer = null, listening = false, listenWanted = false;
+
+  function elapsed() {
+    return clock.acc + (clock.startedAt ? (Date.now() - clock.startedAt) / 1000 : 0);
+  }
+  function fmt(sec) {
+    sec = Math.floor(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const mm = String(m).padStart(2, "0"), ss = String(s).padStart(2, "0");
+    return h > 0 ? h + ":" + mm + ":" + ss : mm + ":" + ss;
+  }
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "value") n.value = attrs[k];
+      else if (k === "cls") n.className = attrs[k];
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(c => n.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return n;
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- Save / load (per-browser convenience only) ----------
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) state = Object.assign(state, JSON.parse(raw));
+    } catch (e) {}
+    COMPONENTS.forEach(c => {
+      if (c.tier === "EDST focus" && !(c.id in state.selected)) state.selected[c.id] = true;
+    });
+  }
+
+  function bindMeta() {
+    ["teacher", "observer", "subject", "visitDate"].forEach(k => {
+      const input = $(k);
+      input.value = state.meta[k] || "";
+      input.addEventListener("input", () => { state.meta[k] = input.value; save(); });
+    });
+  }
+
+  // ---------- Element picker ----------
+  function renderPicker() {
+    const box = $("picker");
+    box.innerHTML = "";
+    let domain = "";
+    COMPONENTS.forEach(c => {
+      if (c.domain !== domain) {
+        domain = c.domain;
+        box.appendChild(el("div", { cls: "picker-group", text: domain }));
+      }
+      const req = isRequired(c);
+      const cb = el("input", { type: "checkbox", onchange: e => { state.selected[c.id] = e.target.checked; resuggestAll(); save(); afterChange(); } });
+      cb.checked = req || !!state.selected[c.id];
+      cb.disabled = req;   // required elements are always checked and cannot be unchecked
+      box.appendChild(el("label", { cls: req ? "pick req" : "pick" }, [cb, c.id + " " + c.name + (req ? " (REQUIRED)" : (c.tier ? " (" + c.tier + ")" : ""))]));
+    });
+  }
+
+  function compOptions(selectEl, includeBlank) {
+    selectEl.innerHTML = "";
+    if (includeBlank) selectEl.appendChild(el("option", { value: "", text: "Not tagged" }));
+    visibleComps().forEach(c => selectEl.appendChild(el("option", { value: c.id, text: c.id + " " + c.name })));
+  }
+
+  // ---------- Element cards ----------
+  function ensure(id) {
+    if (!state.ratings[id]) state.ratings[id] = { rating: "", notes: "" };
+    return state.ratings[id];
+  }
+
+  // Evidence for one element as dated lines, e.g. "04:12 Transcript: ..."
+  function evidenceLines(compId) {
+    const items = [];
+    state.segments.filter(s => s.tag === compId).forEach(s => items.push({ t: s.t, text: "Transcript: " + s.text }));
+    state.marks.filter(m => m.comp === compId).forEach(m => items.push({ t: m.t, text: "Note: " + m.text }));
+    items.sort((a, b) => a.t - b.t);
+    return items.map(i => fmt(i.t) + " " + i.text);
+  }
+
+  // Adds evidence lines to the observer's notes, skipping any already there. Typed notes are kept.
+  function appendEvidenceToNotes(compId) {
+    const r = ensure(compId);
+    const add = evidenceLines(compId).filter(l => (r.notes || "").indexOf(l) === -1);
+    if (add.length) r.notes = (r.notes ? r.notes.replace(/\s+$/, "") + "\n" : "") + add.join("\n");
+    return add.length;
+  }
+
+  function renderComponents() {
+    const wrap = $("components");
+    wrap.innerHTML = "";
+    const list = visibleComps();
+    if (!list.length) { wrap.appendChild(el("div", { cls: "status", text: "No elements selected." })); return; }
+    list.forEach(c => {
+      const r = state.ratings[c.id] || { rating: "", notes: "" };
+      const ratingInput = el("input", { placeholder: "Enter rating from district scale", value: r.rating, oninput: e => { ensure(c.id).rating = e.target.value; save(); } });
+      const notesArea = el("textarea", { placeholder: "Observer notes for " + c.id + "...", oninput: e => { ensure(c.id).notes = e.target.value; save(); } });
+      notesArea.value = r.notes;
+      const evBox = el("div", { id: "ev-" + c.id });
+      const cKey = "c:" + c.id;
+      const cCollapsed = cKey in override ? override[cKey] : false;
+      wrap.appendChild(el("div", { cls: (isRequired(c) ? "comp req" : "comp") + (cCollapsed ? " collapsed" : "") }, [
+        el("h3", { text: c.id + " " + c.name, onclick: e => { override[cKey] = e.currentTarget.parentElement.classList.toggle("collapsed"); } }),
+        el("div", { cls: "head", text: c.domain + " · " + (isRequired(c) ? "REQUIRED" : (c.tier || "Other element")) }),
+        el("label", { text: "Rating" }), ratingInput,
+        el("label", { text: "Notes", style: "margin-top:8px" }), notesArea,
+        el("div", { cls: "row" }, [el("button", { cls: "small", text: "Add evidence to notes", onclick: e => { e.stopPropagation(); appendEvidenceToNotes(c.id); save(); renderComponents(); } })]),
+        el("label", { text: "Evidence", style: "margin-top:8px" }), evBox
+      ]));
+    });
+    list.forEach(c => renderEvidence(c.id));
+  }
+
+  function renderEvidence(compId) {
+    const box = $("ev-" + compId);
+    if (!box) return;
+    box.innerHTML = "";
+    const items = [];
+    state.segments.filter(s => s.tag === compId).forEach(s => items.push({ t: s.t, text: s.text, kind: "Transcript", remove: () => { s.tag = ""; afterChange(); } }));
+    state.marks.filter(m => m.comp === compId).forEach(m => items.push({ t: m.t, text: m.text, kind: "Note", remove: () => { state.marks = state.marks.filter(x => x !== m); afterChange(); } }));
+    items.sort((a, b) => a.t - b.t);
+    if (!items.length) { box.appendChild(el("div", { cls: "status", text: "No evidence placed yet." })); return; }
+    items.forEach(it => box.appendChild(el("div", { cls: "ev" }, [
+      el("span", { cls: "tm", text: fmt(it.t) }),
+      el("div", { cls: "body", text: (it.kind === "Note" ? "Note: " : "") + it.text }),
+      el("button", { cls: "small danger", text: "Remove", onclick: it.remove })
+    ])));
+  }
+
+  function afterChange() {
+    save();
+    if (state.autoNotes) visibleComps().forEach(c => appendEvidenceToNotes(c.id));
+    compOptions($("markComp"), true);
+    renderTranscript();
+    renderComponents();
+  }
+
+  // ---------- Transcript grouped into lesson sections ----------
+  function assignSection(indexes, compId) {
+    indexes.forEach(i => { state.segments[i].tag = compId; });
+    afterChange();
+  }
+
+  function renderTranscript() {
+    const box = $("transcript");
+    box.innerHTML = "";
+    if (!state.segments.length) { box.appendChild(el("div", { cls: "status", text: "No transcript yet." })); return; }
+
+    // Group consecutive lines that share the same suggested element into one section.
+    const groups = [];
+    state.segments.forEach((s, i) => {
+      const key = s.sug || "";
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) { last.idx.push(i); last.end = s.t; }
+      else groups.push({ key: key, idx: [i], start: s.t, end: s.t });
+    });
+
+    groups.forEach((g, gi) => {
+      const headText = g.key ? "Suggested: " + compName(g.key) : "No suggestion";
+      const btns = [];
+      if (g.key) btns.push(el("button", { cls: "small primary", text: "Place section under " + g.key, onclick: e => { e.stopPropagation(); assignSection(g.idx, g.key); } }));
+      const bKey = "b:" + g.idx[0];
+      const bDefault = groups.length > 3 && gi < groups.length - 1;
+      const bCollapsed = bKey in override ? override[bKey] : bDefault;
+      const block = el("div", { cls: "section-block" + (bCollapsed ? " collapsed" : "") }, [
+        el("div", { cls: "section-head", onclick: e => { override[bKey] = e.currentTarget.parentElement.classList.toggle("collapsed"); } }, [
+          el("span", { text: fmt(g.start) + " to " + fmt(g.end) + " · " }),
+          el("span", { cls: "sugtext", text: headText }),
+          ...btns
+        ])
+      ]);
+      g.idx.forEach(i => {
+        const s = state.segments[i];
+        const sel = el("select", { onchange: e => { s.tag = e.target.value; afterChange(); } });
+        compOptions(sel, true);
+        sel.value = s.tag || "";
+        block.appendChild(el("div", { cls: "seg" }, [
+          el("div", { cls: "t", text: fmt(s.t) }),
+          el("div", { cls: "txt", text: s.text }),
+          sel
+        ]));
+      });
+      box.appendChild(block);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function addSegment(text) {
+    text = (text || "").trim();
+    if (!text) return;
+    const sug = suggestFor(text);
+    state.segments.push({ id: state.nextId++, t: elapsed(), text: text, tag: state.autoAssign ? sug : "", sug: sug });
+    afterChange();
+  }
+
+  // Recompute suggestions for every line (used when the teacher changes which elements are observed).
+  function resuggestAll() {
+    state.segments.forEach(s => { s.sug = suggestFor(s.text); });
+  }
+
+  // ---------- Live transcription (Web Speech API) ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function setListenUI(on) {
+    listening = on;
+    $("listenBtn").textContent = on ? "Stop transcript" : "Start live transcript";
+    $("listenBtn").className = on ? "rec" : "primary";
+  }
+
+  function startListening() {
+    if (!SR) {
+      $("listenStatus").textContent = "Live transcript is not supported in this browser. Use the typed line box below, or open the page in Safari on iPad.";
+      return;
+    }
+    listenWanted = true;
+    recognizer = new SR();
+    recognizer.continuous = true;
+    recognizer.interimResults = true;
+    recognizer.lang = "en-US";
+    recognizer.onresult = function (ev) {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) addSegment(r[0].transcript);
+        else interim += r[0].transcript;
+      }
+      $("interim").textContent = interim;
+    };
+    recognizer.onerror = function (ev) {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        listenWanted = false;
+        $("listenStatus").textContent = "Microphone or speech permission was denied. Allow it in Settings, then tap Start again.";
+      } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
+        $("listenStatus").textContent = "Speech error: " + ev.error + ". Restarting...";
+      }
+    };
+    recognizer.onend = function () {
+      if (listenWanted && recording && !paused) {
+        try { recognizer.start(); } catch (e) { setListenUI(false); }
+      } else {
+        setListenUI(false);
+        $("interim").textContent = "";
+      }
+    };
+    try {
+      recognizer.start();
+      setListenUI(true);
+      $("listenStatus").textContent = "Listening. Lines are grouped into sections by suggested element.";
+    } catch (e) {
+      $("listenStatus").textContent = "Could not start transcript: " + e.message;
+    }
+  }
+
+  function stopListening() {
+    listenWanted = false;
+    if (recognizer) { try { recognizer.stop(); } catch (e) {} }
+    setListenUI(false);
+    $("interim").textContent = "";
+  }
+
+  // ---------- Recording (audio file) ----------
+  async function startRecording() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      $("recState").textContent = "Microphone not available: audio will not be saved. Transcript and notes still work.";
+      stream = null;
+    }
+    audioChunks = [];
+    if (stream && window.MediaRecorder) {
+      try {
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => { if (e.data && e.data.size) audioChunks.push(e.data); };
+        recorder.start(1000);
+      } catch (e) { recorder = null; }
+    }
+  }
+
+  function stopRecording() {
+    if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} }
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    if (audioChunks.length) {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      const type = (audioChunks[0].type) || "audio/webm";
+      audioUrl = URL.createObjectURL(new Blob(audioChunks, { type: type }));
+      $("audioBtn").classList.remove("hidden");
+    }
+  }
+
+  // ---------- Lesson controls ----------
+  function tick() { $("timer").textContent = fmt(elapsed()); }
+  setInterval(tick, 500);
+
+  $("recBtn").addEventListener("click", async function () {
+    if (!recording) {
+      recording = true; paused = false;
+      clock.acc = 0; clock.startedAt = Date.now();
+      state.segments = []; state.marks = [];
+      save();
+      $("recBtn").textContent = "End lesson";
+      $("recBtn").className = "danger";
+      $("pauseBtn").classList.remove("hidden");
+      $("pauseBtn").textContent = "Pause";
+      $("recState").textContent = "Recording";
+      await startRecording();
+      startListening();
+    } else {
+      recording = false;
+      listenWanted = false;
+      clock.acc = elapsed(); clock.startedAt = null;
+      stopListening();
+      stopRecording();
+      $("recBtn").textContent = "Start lesson";
+      $("recBtn").className = "rec";
+      $("pauseBtn").classList.add("hidden");
+      $("recState").textContent = "Lesson ended";
+      save();
+    }
+  });
+
+  $("pauseBtn").addEventListener("click", function () {
+    if (!paused) {
+      paused = true;
+      clock.acc = elapsed(); clock.startedAt = null;
+      stopListening();
+      if (recorder && recorder.state === "recording") recorder.pause();
+      $("pauseBtn").textContent = "Resume";
+      $("recState").textContent = "Paused";
+    } else {
+      paused = false;
+      clock.startedAt = Date.now();
+      if (recorder && recorder.state === "paused") recorder.resume();
+      startListening();
+      $("pauseBtn").textContent = "Pause";
+      $("recState").textContent = "Recording";
+    }
+  });
+
+  $("listenBtn").addEventListener("click", function () {
+    if (listening) stopListening(); else startListening();
+  });
+  $("autoAssign").addEventListener("change", function (e) {
+    state.autoAssign = e.target.checked; save();
+  });
+  $("clearTxBtn").addEventListener("click", function () {
+    if (!confirm("Clear the whole transcript and all placements?")) return;
+    state.segments = []; afterChange();
+  });
+  $("typedAdd").addEventListener("click", function () {
+    addSegment($("typedLine").value); $("typedLine").value = "";
+  });
+  $("typedLine").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { addSegment(this.value); this.value = ""; }
+  });
+  $("markAdd").addEventListener("click", function () {
+    const text = $("markText").value.trim();
+    if (!text) return;
+    state.marks.push({ id: state.nextId++, t: elapsed(), text: text, comp: $("markComp").value });
+    $("markText").value = "";
+    afterChange();
+  });
+  $("markText").addEventListener("keydown", function (e) { if (e.key === "Enter") $("markAdd").click(); });
+
+  // ---------- Report ----------
+  function buildReport() {
+    const m = state.meta;
+    const lines = [];
+    lines.push("LESSON OBSERVATION: LAUSD TEACHING & LEARNING FRAMEWORK");
+    lines.push("Teacher: " + (m.teacher || "-"));
+    lines.push("Observer: " + (m.observer || "-"));
+    lines.push("Class / subject: " + (m.subject || "-"));
+    lines.push("Date: " + (m.visitDate || "-"));
+    lines.push("Lesson length: " + fmt(elapsed()));
+    lines.push("");
+    lines.push("DRAFT: transcript text is machine-generated and suggested placements come from keyword matching. Verify before finalizing.");
+    lines.push("");
+    visibleComps().forEach(c => {
+      const r = state.ratings[c.id] || { rating: "", notes: "" };
+      lines.push(c.id + " " + c.name + (isRequired(c) ? " [REQUIRED]" : ""));
+      lines.push("  Rating: " + (r.rating || "Not rated"));
+      lines.push("  Observer notes: " + (r.notes || "-"));
+      const items = [];
+      state.segments.filter(s => s.tag === c.id).forEach(s => items.push({ t: s.t, text: "[Transcript] " + s.text }));
+      state.marks.filter(x => x.comp === c.id).forEach(x => items.push({ t: x.t, text: "[Note] " + x.text }));
+      items.sort((a, b) => a.t - b.t);
+      if (!items.length) lines.push("  Evidence: none placed");
+      items.forEach(i => lines.push("  " + fmt(i.t) + "  " + i.text));
+      lines.push("");
+    });
+    const unplaced = state.segments.filter(s => !s.tag);
+    if (unplaced.length) {
+      lines.push("TRANSCRIPT NOT PLACED UNDER AN ELEMENT");
+      unplaced.forEach(s => lines.push("  " + fmt(s.t) + "  " + s.text));
+      lines.push("");
+    }
+    const untagged = state.marks.filter(x => !x.comp);
+    if (untagged.length) {
+      lines.push("UNTAGGED NOTES");
+      untagged.forEach(x => lines.push("  " + fmt(x.t) + "  " + x.text));
+      lines.push("");
+    }
+    lines.push("FULL TRANSCRIPT");
+    if (!state.segments.length) lines.push("  (none)");
+    state.segments.forEach(s => lines.push("  " + fmt(s.t) + "  " + s.text));
+    return lines.join("\n");
+  }
+
+  $("reportBtn").addEventListener("click", function () {
+    const out = $("reportOut");
+    out.value = buildReport();
+    out.classList.remove("hidden");
+    $("reportStatus").textContent = "Report built. Copy it, or download the .txt.";
+  });
+  $("copyBtn").addEventListener("click", async function () {
+    const text = buildReport();
+    $("reportOut").value = text;
+    $("reportOut").classList.remove("hidden");
+    try {
+      await navigator.clipboard.writeText(text);
+      $("reportStatus").textContent = "Copied to clipboard.";
+    } catch (e) {
+      $("reportStatus").textContent = "Copy was blocked. Select the text in the box below and copy it.";
+    }
+  });
+  $("downloadBtn").addEventListener("click", function () {
+    const name = "observation_" + (state.meta.visitDate || "undated") + ".txt";
+    const blob = new Blob([buildReport()], { type: "text/plain" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    $("reportStatus").textContent = "Downloaded " + name + ".";
+  });
+  $("audioBtn").addEventListener("click", function () {
+    if (!audioUrl) return;
+    const a = el("a", { href: audioUrl, download: "lesson_audio_" + (state.meta.visitDate || "undated") + ".webm" });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  // ---------- Init ----------
+  function init() {
+    load();
+    bindMeta();
+    $("autoAssign").checked = !!state.autoAssign;
+    $("autoNotes").checked = !!state.autoNotes;
+    $("autoNotes").addEventListener("change", e => { state.autoNotes = e.target.checked; afterChange(); });
+    if (!SR) $("listenBtn").disabled = true;
+    renderPicker();
+    compOptions($("markComp"), true);
+    resuggestAll();
+    renderTranscript();
+    renderComponents();
+
+    // Each main section header toggles its section open or closed.
+    document.querySelectorAll("main > section").forEach(sec => {
+      const h = sec.querySelector(":scope > h2");
+      if (!h) return;
+      sec.classList.add("collapsible");
+      h.addEventListener("click", () => sec.classList.toggle("collapsed"));
+    });
+    // Start with the element picker and the report closed to save scrolling.
+    $("picker").closest("section").classList.add("collapsed");
+    $("reportBtn").closest("section").classList.add("collapsed");
+  }
+  init();
+})();
+</script>
+</body>
+</html>
